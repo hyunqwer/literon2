@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초등 교과 개념어 문해력 - 문해력2</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f3f4f6; /* Gray-100 */
+        }
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            background-color: white;
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- 데이터 정의 (기획서 기반 12문항 & 3단어 커리큘럼) ---
+
+        // 1. 진단 문항 데이터 (12문항)
+        const diagnosisQuestions = [
+            // A. 변화 (3문항)
+            {
+                id: 1, category: '변화',
+                question: "다음 문장에서 '변화'의 뜻으로 맞는 것은?",
+                context: "온도의 변화로 물의 상태가 바뀐다.",
+                options: [{ text: "바뀌어서 달라지는 것", correct: true }, { text: "그대로 멈춰 있는 것", correct: false }]
+            },
+            {
+                id: 2, category: '변화',
+                question: "다음 중 '변화'가 있는 상황은?",
+                context: "어느 상황이 변화일까요?",
+                options: [{ text: "얼음이 녹아 물이 되었다.", correct: true }, { text: "컵 안에 물이 그대로 있다.", correct: false }]
+            },
+            {
+                id: 3, category: '변화',
+                question: "다음 문장에서 '변화'와 가장 가까운 뜻은?",
+                context: "계절의 변화에 따라 날씨가 달라진다.",
+                options: [{ text: "달라짐", correct: true }, { text: "멈춤", correct: false }]
+            },
+            // B. 원인/결과 (3문항)
+            {
+                id: 4, category: '원인/결과',
+                question: "다음 문장에서 '원인'에 해당하는 것은?",
+                context: "비가 와서 길이 미끄럽다.",
+                options: [{ text: "비가 온 것", correct: true }, { text: "길이 미끄러운 것", correct: false }]
+            },
+            {
+                id: 5, category: '원인/결과',
+                question: "다음 중 '결과'에 해당하는 것은?",
+                context: "운동을 해서 몸이 건강해졌다.",
+                options: [{ text: "운동을 한 것", correct: false }, { text: "몸이 건강해진 것", correct: true }]
+            },
+            {
+                id: 6, category: '원인/결과',
+                question: "다음 문장에서 '그래서' 뒤에 나오는 것은 무엇인가요?",
+                context: "비가 많이 왔다. 그래서 강물이 불어났다.",
+                options: [{ text: "원인", correct: false }, { text: "결과", correct: true }]
+            },
+            // C. 비교 (3문항)
+            {
+                id: 7, category: '비교',
+                question: "다음 문장에서 '비교'의 뜻으로 알맞은 것은?",
+                context: "두 물체의 크기를 비교해 보자.",
+                options: [{ text: "서로 살펴보는 것", correct: true }, { text: "하나만 보는 것", correct: false }]
+            },
+            {
+                id: 8, category: '비교',
+                question: "다음 중 '비교'에 해당하는 활동은?",
+                context: "무엇이 비교일까요?",
+                options: [{ text: "두 동물의 생김새를 견주어 본다.", correct: true }, { text: "한 동물의 이름을 외운다.", correct: false }]
+            },
+            {
+                id: 9, category: '비교',
+                question: "다음 문장에서 '비교'는 무엇을 하라는 뜻인가요?",
+                context: "두 지역의 날씨를 비교해 보세요.",
+                options: [{ text: "차이점을 살펴본다", correct: true }, { text: "한 지역만 본다", correct: false }]
+            },
+            // D. 과정/순서 (3문항)
+            {
+                id: 10, category: '과정/순서',
+                question: "다음 문장에서 '과정'과 가장 가까운 뜻은?",
+                context: "씨앗이 자라 식물이 되는 과정",
+                options: [{ text: "자라가는 차례와 경로", correct: true }, { text: "멈춰 있는 상태", correct: false }]
+            },
+            {
+                id: 11, category: '과정/순서',
+                question: "다음 중 '순서'를 나타내는 말은?",
+                context: "순서를 나타내는 말을 골라보세요.",
+                options: [{ text: "먼저 → 나중", correct: true }, { text: "크다 → 작다", correct: false }]
+            },
+            {
+                id: 12, category: '과정/순서',
+                question: "다음 문장에서 '먼저'는 무엇을 뜻하나요?",
+                context: "먼저 실험을 하고, 그다음 결과를 정리한다.",
+                options: [{ text: "앞에 하는 일", correct: true }, { text: "뒤에 하는 일", correct: false }]
+            }
+        ];
+
+        // 2. 학습 카드 데이터 (Day 1 커리큘럼: 변화 -> 증가 -> 감소)
+        const dailyCurriculum = [
+            {
+                id: 'w1',
+                word: "변화",
+                hanja: [
+                    { char: "變", sound: "변", mean: "바뀌다" },
+                    { char: "化", sound: "화", mean: "되다" }
+                ],
+                definition: "어떤 것이 전과 다르게 바뀌는 것을 말해요.",
+                example1: "계절의 변화에 따라 옷차림이 달라진다.",
+                example2: "온도의 변화로 물의 상태가 바뀐다.",
+                quiz: {
+                    question: "온도의 변화로 물의 상태가 바뀐다.\n여기서 '변화'는 어떤 뜻일까요?",
+                    options: ["바뀌는 것", "그대로인 것"],
+                    answer: 0
+                },
+                problem: {
+                    text: "다음 중 물의 상태 변화에 대한 설명으로 옳은 것은?",
+                    highlight: "상태 변화"
+                }
+            },
+            {
+                id: 'w2',
+                word: "증가",
+                hanja: [
+                    { char: "增", sound: "증", mean: "더하다" },
+                    { char: "加", sound: "가", mean: "더하다" }
+                ],
+                definition: "양이나 수가 더 늘어나는 것을 말해요.",
+                example1: "인구의 증가로 도시가 복잡해졌다.",
+                example2: "속력이 증가하면 이동 시간은 줄어든다.",
+                quiz: {
+                    question: "자동차의 속력이 증가했다.\n여기서 '증가'는 무슨 뜻일까요?",
+                    options: ["늘어남", "줄어듦"],
+                    answer: 0
+                },
+                problem: {
+                    text: "다음 그래프에서 온도가 증가하는 구간을 찾으시오.",
+                    highlight: "증가"
+                }
+            },
+            {
+                id: 'w3',
+                word: "감소",
+                hanja: [
+                    { char: "減", sound: "감", mean: "줄다" },
+                    { char: "少", sound: "소", mean: "적다" }
+                ],
+                definition: "양이나 수가 줄어드는 것을 말해요.",
+                example1: "강수량의 감소로 가뭄이 들었다.",
+                example2: "쓰레기 배출량을 감소시켜야 한다.",
+                quiz: {
+                    question: "학생 수가 작년보다 감소했다.\n여기서 '감소'는 무슨 뜻일까요?",
+                    options: ["늘어남", "줄어듦"],
+                    answer: 1
+                },
+                problem: {
+                    text: "다음 중 인구 감소의 원인으로 알맞은 것은?",
+                    highlight: "감소"
+                }
+            }
+        ];
+
+        // --- 컴포넌트 ---
+
+        // 1. 시작 화면
+        const LandingScreen = ({ onStart }) => (
+            <div className="flex flex-col items-center justify-center h-screen px-6 text-center bg-blue-50">
+                <div className="mb-8 animate-bounce">
+                    <span className="text-5xl">🌱</span>
+                </div>
+                <h1 className="text-2xl font-bold text-gray-800 mb-3 leading-snug">
+                    문제를 이해하는 힘,<br/>
+                    지금 확인해 보세요
+                </h1>
+                <p className="text-gray-600 mb-10 text-sm">
+                    5분이면 우리 아이가 힘들어하는<br/>
+                    '문해력 포인트'를 정확히 알 수 있어요.
+                </p>
+                <div className="w-full max-w-xs space-y-3">
+                    <div className="flex items-center justify-center gap-2 text-xs text-gray-500 bg-white/50 py-2 rounded-lg mb-2">
+                        <span>⏱️ 소요시간 5분</span>
+                        <span>📝 총 12문항</span>
+                    </div>
+                    <button 
+                        onClick={onStart}
+                        className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-blue-700 transition-colors"
+                    >
+                        문해력 진단 시작하기
+                    </button>
+                </div>
+            </div>
+        );
+
+        // 2. 미니 진단 화면 (12문항)
+        const DiagnosisScreen = ({ onComplete }) => {
+            const [currentQ, setCurrentQ] = useState(0);
+            const [answers, setAnswers] = useState([]);
+
+            const handleAnswer = (isCorrect) => {
+                const newAnswers = [...answers, { ...diagnosisQuestions[currentQ], isCorrect }];
+                if (currentQ < diagnosisQuestions.length - 1) {
+                    setAnswers(newAnswers);
+                    setCurrentQ(currentQ + 1);
+                } else {
+                    onComplete(newAnswers); // 진단 완료 및 결과 전달
+                }
+            };
+
+            const question = diagnosisQuestions[currentQ];
+            const progress = ((currentQ + 1) / diagnosisQuestions.length) * 100;
+
+            return (
+                <div className="h-screen flex flex-col bg-white">
+                    {/* 상단 진행바 */}
+                    <div className="h-1 bg-gray-100 w-full">
+                        <div className="h-full bg-blue-500 transition-all duration-300" style={{ width: `${progress}%` }}></div>
+                    </div>
+                    
+                    <div className="flex-1 flex flex-col px-6 pt-12 fade-in">
+                        <div className="flex justify-between items-center mb-4">
+                            <span className="text-blue-600 font-bold text-sm">문항 {currentQ + 1} / {diagnosisQuestions.length}</span>
+                            <span className="text-gray-400 text-xs bg-gray-100 px-2 py-1 rounded">{question.category} 영역</span>
+                        </div>
+                        
+                        <h2 className="text-xl font-bold text-gray-800 mb-6 leading-snug">{question.question}</h2>
+                        
+                        <div className="bg-gray-50 p-6 rounded-xl mb-8 border border-gray-100">
+                            <p className="text-lg text-gray-700 font-medium text-center break-keep">"{question.context}"</p>
+                        </div>
+
+                        <div className="space-y-4">
+                            {question.options.map((opt, idx) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => handleAnswer(opt.correct)}
+                                    className="w-full py-4 px-6 border-2 border-gray-200 rounded-xl text-left text-gray-700 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700 transition-all font-medium"
+                                >
+                                    {opt.text}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 3. 진단 결과 화면 (동적 분석)
+        const ResultScreen = ({ results, onStartLearning }) => {
+            // 결과 분석 로직
+            const analysis = useMemo(() => {
+                const categories = ['변화', '원인/결과', '비교', '과정/순서'];
+                const stats = categories.map(cat => {
+                    const catQuestions = results.filter(r => r.category === cat);
+                    const correctCount = catQuestions.filter(r => r.isCorrect).length;
+                    
+                    let status = '보통';
+                    let color = 'yellow';
+                    if (correctCount <= 1) { status = '취약'; color = 'red'; }
+                    else if (correctCount === 3) { status = '안정'; color = 'green'; }
+
+                    return { category: cat, status, color, correctCount };
+                });
+                
+                // 가장 취약한 영역 찾기
+                const weakPoints = stats.filter(s => s.color === 'red');
+                const weakCategory = weakPoints.length > 0 ? weakPoints[0].category : stats[0].category;
+                
+                return { stats, weakCategory };
+            }, [results]);
+
+            return (
+                <div className="min-h-screen bg-gray-50 px-6 py-10 fade-in pb-24">
+                    <h1 className="text-2xl font-bold text-gray-800 mb-2">진단 결과 요약</h1>
+                    <p className="text-gray-600 mb-8 text-sm leading-relaxed">
+                        아이는 문제 풀이 능력보다,<br/>
+                        <span className="text-red-500 font-bold">문장을 이해하는 개념어</span>에서<br/>
+                        어려움이 보입니다.
+                    </p>
+
+                    {/* 결과 카드 */}
+                    <div className="bg-white rounded-2xl p-6 card-shadow mb-6">
+                        <h3 className="text-gray-500 text-xs font-bold mb-4 uppercase tracking-wider">영역별 분석</h3>
+                        <div className="space-y-4">
+                            {analysis.stats.map((stat, idx) => (
+                                <div key={idx} className="flex items-center justify-between">
+                                    <span className="text-gray-700 font-medium">{stat.category}</span>
+                                    <span className={`flex items-center text-${stat.color}-500 font-bold text-sm bg-${stat.color}-50 px-2 py-1 rounded`}>
+                                        <span className={`w-2 h-2 rounded-full bg-${stat.color}-500 mr-2`}></span>
+                                        {stat.status}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="mt-6 pt-6 border-t border-gray-100">
+                            <div className="flex items-start gap-3">
+                                <span className="text-xl">💡</span>
+                                <p className="text-sm text-gray-600 leading-relaxed">
+                                    특히 <strong>'{analysis.weakCategory}'</strong> 개념어 이해가 약해<br/>
+                                    사회·과학 문제에서 설명을 따라가기 어려울 수 있습니다.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 추천 과정 */}
+                    <div className="bg-blue-600 rounded-2xl p-6 text-white card-shadow relative overflow-hidden">
+                        <div className="relative z-10">
+                            <span className="inline-block bg-white/20 text-xs font-bold px-2 py-1 rounded mb-3">AI 맞춤 추천</span>
+                            <h3 className="text-xl font-bold mb-2">Day 1. 기초 개념어 훈련</h3>
+                            <p className="text-blue-100 text-sm mb-4">변화·증가·감소 (총 3단어)</p>
+                            <ul className="text-sm text-blue-50 space-y-1 mb-6">
+                                <li className="flex items-center"><i data-lucide="check" className="w-4 h-4 mr-2"></i>하루 10분, 3단어 집중 학습</li>
+                                <li className="flex items-center"><i data-lucide="check" className="w-4 h-4 mr-2"></i>문제 문장 이해 속도 개선</li>
+                            </ul>
+                            <button 
+                                onClick={onStartLearning}
+                                className="w-full bg-white text-blue-600 font-bold py-3 rounded-xl hover:bg-blue-50 transition-colors"
+                            >
+                                맞춤 학습 시작하기
+                            </button>
+                        </div>
+                        <div className="absolute -right-6 -bottom-6 opacity-10 text-9xl">📚</div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 4. 학습 카드 화면 (다중 카드 루틴)
+        const LearningScreen = ({ onFinish }) => {
+            const [wordIndex, setWordIndex] = useState(0);
+            const [step, setStep] = useState(0); // 0:한자 -> 1:뜻 -> 2:예문 -> 3:퀴즈 -> 4:재등장
+            
+            const currentCard = dailyCurriculum[wordIndex];
+            const isLastWord = wordIndex === dailyCurriculum.length - 1;
+
+            const nextStep = () => {
+                if (step < 4) {
+                    setStep(step + 1);
+                } else {
+                    // 현재 단어 끝
+                    if (!isLastWord) {
+                        setWordIndex(wordIndex + 1);
+                        setStep(0);
+                    } else {
+                        onFinish();
+                    }
+                }
+            };
+
+            // 단계별 UI 렌더링
+            const renderStep = () => {
+                switch(step) {
+                    case 0: // 한자 분해
+                        return (
+                            <div className="fade-in text-center pt-8">
+                                <span className="text-blue-600 font-bold text-sm bg-blue-50 px-3 py-1 rounded-full mb-6 inline-block">Step 1. 쪼개서 보기</span>
+                                <h2 className="text-4xl font-bold text-gray-800 mb-10">{currentCard.word}</h2>
+                                <div className="flex justify-center gap-4 mb-10">
+                                    {currentCard.hanja.map((h, i) => (
+                                        <div key={i} className="flex flex-col items-center bg-white p-5 rounded-2xl shadow-sm border border-gray-100 w-28">
+                                            <span className="text-4xl font-serif mb-2 text-gray-700">{h.char}</span>
+                                            <div className="text-gray-500 text-xs mb-1">{h.sound}</div>
+                                            <div className="text-blue-600 font-bold text-lg">{h.mean}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <p className="text-gray-600 text-lg">
+                                    <span className="text-blue-600 font-bold">{currentCard.hanja[0].mean}</span>고 <span className="text-blue-600 font-bold">{currentCard.hanja[1].mean}</span>는 것
+                                </p>
+                            </div>
+                        );
+                    case 1: // 뜻
+                        return (
+                            <div className="fade-in pt-8 px-4">
+                                <span className="text-green-600 font-bold text-sm bg-green-50 px-3 py-1 rounded-full mb-6 inline-block">Step 2. 뜻 알기</span>
+                                <h2 className="text-3xl font-bold text-gray-800 mb-8">{currentCard.word}</h2>
+                                <div className="bg-white p-8 rounded-2xl card-shadow border-l-4 border-green-500">
+                                    <p className="text-xl text-gray-800 font-medium leading-relaxed break-keep">
+                                        "{currentCard.definition}"
+                                    </p>
+                                </div>
+                                <div className="mt-8 text-center text-gray-500 text-sm">
+                                    *어려운 말이 아니라 쉬운 말로 이해해요.
+                                </div>
+                            </div>
+                        );
+                    case 2: // 예문
+                        return (
+                            <div className="fade-in pt-8 px-4">
+                                <span className="text-purple-600 font-bold text-sm bg-purple-50 px-3 py-1 rounded-full mb-6 inline-block">Step 3. 문장에서 보기</span>
+                                <h2 className="text-3xl font-bold text-gray-800 mb-8">{currentCard.word}</h2>
+                                <div className="space-y-4">
+                                    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                                        <span className="text-xs text-gray-400 font-bold mb-2 block">과학/사회 교과서 표현</span>
+                                        <p className="text-lg text-gray-800 font-medium break-keep">"{currentCard.example2}"</p>
+                                    </div>
+                                    <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 border-dashed">
+                                        <span className="text-xs text-gray-400 font-bold mb-2 block">다른 예시</span>
+                                        <p className="text-lg text-gray-600 break-keep">"{currentCard.example1}"</p>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    case 3: // 퀴즈
+                        return (
+                            <div className="fade-in pt-8 px-4">
+                                <span className="text-orange-600 font-bold text-sm bg-orange-50 px-3 py-1 rounded-full mb-6 inline-block">Step 4. 확인하기</span>
+                                <div className="bg-white p-6 rounded-2xl card-shadow mb-8 text-center">
+                                    <p className="text-lg text-gray-800 mb-2 break-keep">"{currentCard.quiz.question.split('\n')[0]}"</p>
+                                    <p className="text-gray-500 text-sm mb-6">{currentCard.quiz.question.split('\n')[1]}</p>
+                                    
+                                    <div className="grid grid-cols-2 gap-4">
+                                        {currentCard.quiz.options.map((opt, i) => (
+                                            <button 
+                                                key={i}
+                                                onClick={() => {
+                                                    if(i === currentCard.quiz.answer) {
+                                                        nextStep();
+                                                    } else {
+                                                        alert("다시 한 번 생각해볼까요?");
+                                                    }
+                                                }}
+                                                className="py-6 rounded-xl border-2 border-gray-100 hover:border-orange-400 hover:bg-orange-50 transition-all font-bold text-gray-700 text-lg"
+                                            >
+                                                {opt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    case 4: // 문제 재등장 (전이)
+                        return (
+                            <div className="fade-in pt-8 px-4">
+                                <span className="text-indigo-600 font-bold text-sm bg-indigo-50 px-3 py-1 rounded-full mb-6 inline-block">Step 5. 문제에서 만나기</span>
+                                <div className="text-center mb-6">
+                                    <h3 className="text-xl font-bold text-gray-800 mb-1">"아까 배운 단어예요!"</h3>
+                                    <p className="text-gray-500 text-sm">문제를 풀지 말고 읽어만 보세요.</p>
+                                </div>
+                                
+                                <div className="bg-white p-8 rounded-2xl card-shadow border border-gray-200 relative mb-8">
+                                    <div className="absolute top-0 left-0 bg-gray-200 text-gray-600 text-xs px-3 py-1 rounded-br-lg font-bold">실제 문제 유형</div>
+                                    <p className="text-xl font-serif text-gray-800 mt-4 leading-relaxed break-keep">
+                                        {currentCard.problem.text.split(currentCard.problem.highlight).map((part, i, arr) => (
+                                            <React.Fragment key={i}>
+                                                {part}
+                                                {i < arr.length - 1 && <span className="bg-yellow-200 px-1 font-bold">{currentCard.problem.highlight}</span>}
+                                            </React.Fragment>
+                                        ))}
+                                    </p>
+                                </div>
+                                <div className="text-center">
+                                    <button 
+                                        onClick={nextStep}
+                                        className="w-full bg-indigo-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-indigo-700 transition-colors"
+                                    >
+                                        {isLastWord ? "오늘 학습 완료! 🎉" : "다음 단어로 넘어가기 ➡️"}
+                                    </button>
+                                </div>
+                            </div>
+                        );
+                    default:
+                        return null;
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-50 flex flex-col">
+                    {/* 상단 네비게이션 */}
+                    <div className="h-14 bg-white flex items-center justify-between px-4 border-b border-gray-100 sticky top-0 z-20">
+                        <button className="text-gray-400 text-sm">중단</button>
+                        <span className="font-bold text-gray-800">
+                            오늘의 학습 ({wordIndex + 1}/{dailyCurriculum.length}): {currentCard.word}
+                        </span>
+                        <div className="flex gap-1">
+                            {[0,1,2,3,4].map(i => (
+                                <div key={i} className={`w-2 h-2 rounded-full ${i <= step ? 'bg-blue-500' : 'bg-gray-200'}`}></div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* 컨텐츠 영역 */}
+                    <div className="flex-1 pb-24">
+                        {renderStep()}
+                    </div>
+
+                    {/* 하단 버튼 (퀴즈, 완료 단계 제외) */}
+                    {step < 3 && (
+                        <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-white via-white to-transparent max-w-[480px] mx-auto">
+                            <button 
+                                onClick={nextStep}
+                                className="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+                            >
+                                다음 <i data-lucide="arrow-right" className="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // 5. 완료 화면
+        const CompleteScreen = () => (
+            <div className="h-screen bg-indigo-600 flex flex-col items-center justify-center text-white px-6 text-center fade-in">
+                <div className="text-6xl mb-6">🎉</div>
+                <h1 className="text-3xl font-bold mb-4">Day 1 학습 완료!</h1>
+                <p className="text-indigo-100 text-lg mb-10 leading-relaxed">
+                    오늘 <span className="font-bold text-white">변화, 증가, 감소</span>를<br/>
+                    완벽하게 익혔어요!
+                </p>
+                
+                <div className="bg-white/10 p-6 rounded-2xl w-full mb-8 backdrop-blur-sm text-left">
+                    <h3 className="text-sm font-bold text-indigo-200 mb-4 uppercase">다음 학습 예고 (Day 2)</h3>
+                    <div className="flex items-center justify-between bg-white/10 p-4 rounded-xl">
+                        <div>
+                            <span className="text-lg font-bold block mb-1">원인과 결과</span>
+                            <span className="text-xs text-indigo-200">인과, 원인, 결과</span>
+                        </div>
+                        <span className="text-sm bg-white text-indigo-600 px-3 py-1 rounded-full font-bold">내일</span>
+                    </div>
+                </div>
+
+                <button 
+                    onClick={() => window.location.reload()} 
+                    className="text-indigo-200 underline text-sm hover:text-white"
+                >
+                    처음으로 돌아가기
+                </button>
+            </div>
+        );
+
+        // --- 메인 앱 ---
+        const App = () => {
+            const [screen, setScreen] = useState('landing'); // landing, diagnosis, result, learning, complete
+            const [diagnosisResults, setDiagnosisResults] = useState([]);
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, [screen]);
+
+            const handleDiagnosisComplete = (results) => {
+                setDiagnosisResults(results);
+                setScreen('result');
+            };
+
+            return (
+                <div className="app-container">
+                    {screen === 'landing' && <LandingScreen onStart={() => setScreen('diagnosis')} />}
+                    {screen === 'diagnosis' && <DiagnosisScreen onComplete={handleDiagnosisComplete} />}
+                    {screen === 'result' && <ResultScreen results={diagnosisResults} onStartLearning={() => setScreen('learning')} />}
+                    {screen === 'learning' && <LearningScreen onFinish={() => setScreen('complete')} />}
+                    {screen === 'complete' && <CompleteScreen />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
